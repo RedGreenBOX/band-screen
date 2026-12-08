@@ -76,12 +76,18 @@ class Device:
             q, t = shlex.quote(target), shlex.quote(tmp)
             package, cache = target.split("/")[4], target.split("/")[6]
             base = f"/storage/emulated/0/Android/data/{package}/files/{cache}/"
-            # Check target, current hash and source hash in the same shell before changing bytes.
-            cmd = (f'test -f {q} && test ! -L {q} && p=$(realpath {q}) && '
+            # Stage beside the target, verify, then replace atomically. Never
+            # truncate the original in place, even on a failed transfer.
+            stage = shlex.quote(str(PurePosixPath(target).parent / (".band-screen-" + uuid.uuid4().hex + ".tmp")))
+            cmd = (f'trap \'rm -f {stage}\' EXIT; '
+                   f'test -f {q} && test ! -L {q} && p=$(realpath {q}) && '
                    f'case "$p" in {base}*) '
                    f'test "$(sha256sum {q} | cut -d " " -f 1)" = {expected_before} && '
                    f'test "$(sha256sum {t} | cut -d " " -f 1)" = {digest(data)} && '
-                   f'cat {t} > {q};; *) exit 4;; esac')
+                   f'test ! -e {stage} && cp -p {q} {stage} && cat {t} > {stage} && '
+                   f'test "$(sha256sum {stage} | cut -d " " -f 1)" = {digest(data)} && '
+                   f'test "$(sha256sum {q} | cut -d " " -f 1)" = {expected_before} && '
+                   f'mv -f {stage} {q};; *) exit 4;; esac')
             self.shell(cmd)
             if digest(self.read(target)) != digest(data):
                 raise RuntimeError("Verification failed; restore the backup before further testing")
