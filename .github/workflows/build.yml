@@ -2,9 +2,15 @@ name: Build watchfaces
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'dist/**'
+      - '**.md'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: watchface-main
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,35 +19,27 @@ jobs:
       - name: System dependencies
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends git fonts-dejavu-core
+          apt-get install -y --no-install-recommends git fonts-dejavu-core libfribidi0
       - uses: actions/checkout@v4
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
+      - name: Check text rendering
+        run: |
+          python -c "from PIL import features; assert features.check_feature('raqm'), 'RAQM required for exact original glyphs'; print(features.version_feature('raqm'))"
+          sha256sum /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
       - name: Test tools
         run: python -m unittest discover -s tests -v
-      - name: Rendering environment
-        run: |
-          python -c "from PIL import features; features.pilinfo()"
-          sha256sum /usr/share/fonts/truetype/dejavu/DejaVuSans{,-Bold}.ttf || sha256sum /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
       - name: Rebuild original BINs
         run: python build_all.py
-      - name: Save diagnostic files if original checksums differ
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: unverified-build-diagnostics
-          path: |
-            band9_project/images/
-            MinimalRU_v0.2_project/images/
-            MinimalRU_v0.2_project/AOD/
-            MinimalRU_Band9_v0.1.bin
-            MinimalRU_v0.2_project/MinimalRU_Band9_v0.2.bin
-          if-no-files-found: warn
       - name: Verify SHA256
         working-directory: dist
         run: sha256sum -c SHA256SUMS
-      - uses: actions/upload-artifact@v4
-        with:
-          name: MinimalRU-Band9
-          path: dist/
-          if-no-files-found: error
+      - name: Commit verified distributions
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f dist/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Update verified watchface distributions [skip ci]"
+          git push origin HEAD:main
