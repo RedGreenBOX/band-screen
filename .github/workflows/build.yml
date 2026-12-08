@@ -37,6 +37,8 @@ jobs:
       - name: Commit verified distributions
         if: github.ref == 'refs/heads/main'
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f dist/
