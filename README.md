@@ -13,7 +13,7 @@
 
 ## Скачать
 
-[GitHub Actions](https://github.com/SawaMEN/band-screen/actions/workflows/build.yml) → успешная сборка → Artifacts → MinimalRU-Band9. Архив содержит обе версии BIN, PNG-превью, проекты FPRJ с ресурсами и отчёты проверки.
+Готовые файлы в [dist/](dist/): [BIN v0.2](dist/MinimalRU_Band9_v0.2.bin), [BIN v0.1](dist/MinimalRU_Band9_v0.1.bin), архивы проектов, превью и отчёты. Автоматическая сборка: [GitHub Actions](https://github.com/SawaMEN/band-screen/actions/workflows/build.yml).
 
 ## Исходники и сборка
 
@@ -22,7 +22,7 @@
 На Debian 13 с Python 3.13:
 
 ```sh
-sudo apt-get install fonts-dejavu-core
+sudo apt-get install fonts-dejavu-core libfribidi0
 python -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
@@ -46,3 +46,5 @@ python tools/mi_fitness_probe.py
 Если каталог недоступен и на телефоне уже есть root, можно повторить с --root. Скрипт только читает версию приложения и подсчитывает файлы в каталогах циферблатов. Не читает токены, логи аккаунта или базы данных и не изменяет телефон.
 
 Справочник формата: https://github.com/brigealong/miband9-face-packer
+
+Для экспериментальной установки через кэш оригинального Mi Fitness предусмотрен [инструмент с проверкой и восстановлением](tools/mi_fitness_cache_experiment.py). Успешная замена файла не означает, что приложение примет его. Использовать только собственный бесплатно скачанный циферблат; подробности в документации.
