@@ -1,0 +1,12 @@
+/band9_project/images/
+/band9_project/MinimalRU.fprj
+/band9_project/validation.json
+/MinimalRU_v0.2_project/images/
+/MinimalRU_v0.2_project/AOD/
+/MinimalRU_v0.2_project/MinimalRU.fprj
+/MinimalRU_v0.2_project/validation.json
+/*.png
+*.bin
+/dist/
+__pycache__/
+.venv/
